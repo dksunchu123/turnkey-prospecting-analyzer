@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turnkey Prospecting Analyzer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --surface3: #22222f;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e8f0;
+    --muted: #888899;
+    --accent: #6c5ce7;
+    --accent2: #a29bfe;
+    --green: #00b894;
+    --green2: #55efc4;
+    --orange: #fd9644;
+    --red: #e17055;
+    --yellow: #fdcb6e;
+    --blue: #74b9ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    gap: 20px;
+  }
+
+  .logo-area h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-area p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .badge {
+    background: rgba(108,92,231,0.15);
+    border: 1px solid rgba(108,92,231,0.3);
+    color: var(--accent2);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  /* Key area */
+  .key-bar {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .key-bar label {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .key-bar input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .key-bar input:focus { border-color: var(--accent); }
+  .key-bar input::placeholder { color: var(--muted); }
+
+  .key-status {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .key-status.ok { background: rgba(0,184,148,0.15); color: var(--green2); }
+  .key-status.missing { background: rgba(225,112,85,0.12); color: var(--red); }
+
+  /* Drop zone */
+  .drop-zone {
+    background: var(--surface);
+    border: 1.5px dashed var(--border2);
+    border-radius: 16px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    margin-bottom: 24px;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(108,92,231,0.06);
+  }
+
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .drop-zone h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .drop-zone p {
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .stats-bar.visible { opacity: 1; }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .stat-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .stat-card .value {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .val-total { color: var(--text); }
+  .val-customer { color: var(--red); }
+  .val-high { color: var(--green); }
+  .val-medium { color: var(--yellow); }
+  .val-low { color: var(--muted); }
+
+  /* Table */
+  .table-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    display: none;
+  }
+
+  .table-section.visible { display: block; }
+
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .table-header h2 {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .pill.all { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+  .pill.high { background: rgba(0,184,148,0.12); border-color: rgba(0,184,148,0.3); color: var(--green2); }
+  .pill.medium { background: rgba(253,203,110,0.12); border-color: rgba(253,203,110,0.3); color: var(--yellow); }
+  .pill.low { background: rgba(136,136,153,0.12); border-color: rgba(136,136,153,0.3); color: var(--muted); }
+  .pill.excluded { background: rgba(225,112,85,0.12); border-color: rgba(225,112,85,0.3); color: var(--red); }
+  .pill.active { box-shadow: 0 0 0 2px currentColor; font-weight: 600; }
+
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface2);
+  }
+
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    font-size: 13px;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .company-name { font-weight: 600; color: var(--text); }
+  .contact-name { color: var(--text); }
+  .muted-text { color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+
+  .score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+  }
+
+  .score-5 { background: rgba(0,184,148,0.2); color: var(--green2); }
+  .score-4 { background: rgba(0,184,148,0.12); color: var(--green); }
+  .score-3 { background: rgba(253,203,110,0.15); color: var(--yellow); }
+  .score-2 { background: rgba(253,150,68,0.15); color: var(--orange); }
+  .score-1 { background: rgba(225,112,85,0.12); color: var(--red); }
+
+  .priority-badge {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    display: inline-block;
+  }
+
+  .priority-High { background: rgba(0,184,148,0.2); color: var(--green2); }
+  .priority-Medium { background: rgba(253,203,110,0.15); color: var(--yellow); }
+  .priority-Low { background: rgba(136,136,153,0.12); color: var(--muted); }
+  .priority-Exclude { background: rgba(225,112,85,0.12); color: var(--red); }
+
+  .relevance-badge {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .rel-high { color: var(--green); }
+  .rel-medium { color: var(--yellow); }
+  .rel-low { color: var(--muted); }
+  .rel-exclude { color: var(--red); }
+
+  .notes-cell {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 220px;
+    line-height: 1.4;
+  }
+
+  /* Progress */
+  .progress-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: none;
+  }
+
+  .progress-area.visible { display: block; }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .progress-label {
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted);
+  }
+
+  .progress-pct {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent2);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .progress-bar-outer {
+    background: var(--surface2);
+    border-radius: 100px;
+    height: 6px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .progress-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 100px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  .progress-log {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    max-height: 100px;
+    overflow-y: auto;
+    line-height: 1.8;
+  }
+
+  .progress-log .log-line { display: block; }
+  .progress-log .log-line.active { color: var(--accent2); }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #7d6ce8; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+  .btn-export {
+    background: rgba(0,184,148,0.15);
+    color: var(--green2);
+    border: 1px solid rgba(0,184,148,0.3);
+    margin-left: auto;
+  }
+  .btn-export:hover { background: rgba(0,184,148,0.25); }
+
+  .existing-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(225,112,85,0.15);
+    color: var(--red);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  @media (max-width: 700px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo-area">
+      <h1>Prospecting<br>Analyzer</h1>
+      <p>Powered by Turnkey Internal Intelligence</p>
+      <span class="badge">ICP Scoring · Customer Dedupe · Contact Triage</span>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="key-bar">
+    <label>ANTHROPIC KEY</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." oninput="checkKey()">
+    <span class="key-status missing" id="keyStatus">NOT SET</span>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFile(event)">
+    <span class="drop-icon">📂</span>
+    <h3>Drop your prospecting list here</h3>
+    <p>CSV or XLSX · Company name, domain, contact name, email, LinkedIn</p>
+  </div>
+
+  <!-- File loaded info -->
+  <div id="fileInfo" style="display:none; margin-bottom:16px; font-size:13px; font-family:'IBM Plex Mono',monospace; color: var(--muted);">
+    <span id="fileInfoText"></span>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="btn-row" id="actionRow" style="display:none;">
+    <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">
+      ⚡ Analyze List
+    </button>
+    <button class="btn btn-ghost" onclick="resetAll()">
+      ↺ Reset
+    </button>
+    <button class="btn btn-export" id="exportBtn" onclick="exportCSV()" style="display:none;">
+      ↓ Export Enriched CSV
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-area" id="progressArea">
+    <div class="progress-header">
+      <span class="progress-label" id="progressLabel">Analyzing...</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar"></div>
+    </div>
+    <div class="progress-log" id="progressLog"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-card">
+      <div class="label">Total Contacts</div>
+      <div class="value val-total" id="statTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Existing Customers</div>
+      <div class="value val-customer" id="statCustomer">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">High Priority</div>
+      <div class="value val-high" id="statHigh">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Medium Priority</div>
+      <div class="value val-medium" id="statMedium">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Low / Exclude</div>
+      <div class="value val-low" id="statLow">—</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-section" id="tableSection">
+    <div class="table-header">
+      <h2>Enriched Prospect List</h2>
+      <div class="filter-pills">
+        <span class="pill all active" onclick="filterTable('all', this)">All</span>
+        <span class="pill high" onclick="filterTable('High', this)">High</span>
+        <span class="pill medium" onclick="filterTable('Medium', this)">Medium</span>
+        <span class="pill low" onclick="filterTable('Low', this)">Low</span>
+        <span class="pill excluded" onclick="filterTable('Exclude', this)">Excluded</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Domain</th>
+            <th>Contact</th>
+            <th>Title</th>
+            <th>Email</th>
+            <th>ICP Fit</th>
+            <th>Contact Rel.</th>
+            <th>Priority</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+
+const TURNKEY_CUSTOMERS = ["0SUM","108","1Keeper","1Whale","4IRE","ABK Labs","AFK.Fun","Aave","Able Labs","Accrue","Agents Land","Agro Earn / Renalta","AiBox","Airaa","Alchemy","AllScale","Alliance","Alodex","AlpinX","Alpinx","Anagram","Anchorage","And Milo","Angel Hack","Anon Coin","Antier Solutions","Anzo Labs","Aori","Apeing","Aptos Labs","Arch Network","Arena","Argent","Arkai","Armor","Arriba","Askew","Astrox Network","Asula","Atract","Atum Labs","August","Autore","Axiom","Ayni","Balam","Bamboo Tech Asia","BeraTone","Berakin / Beranames","Biconomy","Bio","Biokript","Bitcoin Treasury Reserve","Bitnob","Blinq","Blockasset","Bloom Wallet","Bluerails","Blum","Bolero","Boole","Bridge","Bridgeblock Capital","Bridgetower","Brillion","Build Wali","Bullpen","Burnt","Byzantine","CFX Labs","Cabal.Town","Caddi","Campaign Layer","Candlestick","Cartridge","Catalyst","Cenoa","Cielo Finance","Civic","Civic Technologies","Claimfire","Clandestine Trading Corp","Clawpatra","Cloak","Codex","Cohuman Labs","Coinbase","Column","Column Bank","Comput3","Consensys","Cosmos Labs","Coupled Logic","CrunchDAO","CryptoHub","Cubik","Cyber","Cybertino","DEX","DEX Desk","DIMO","Daft","Dapital","Decent","Decenter","Defined.fi","Degen.Limo","DegenFi","Dehidden","Derivio","Deus AI","DexToro","Dexari","Dexcelerate","Dexmarket","Donut","Doodles","Dope","Dope Markets","DragonSwap","Dream","DreamBot","DreamOS","Droppp","Duck","Dyadnum","Dynamic","EarnKit","EarnOS","Earth Wallet","Elmnts","Ether.fi","Eversify","Express BTC","Fabric","Faraway","Felix","Fern","Ferreira","Fetcch","Flare Ecosystems","Flipper","Flooz","Flutterwave","Formance","Fountain","Fourt.io","Frontiers","FullStride Software","Fuse","Galileo Finance","Galxe","Gate","Genesis","Gemini","Gizmolab","Gluon","Glympse","GoPump","Grand Exchange","Grass","Grindery","Guardis","HSBG","Halliday","Helio","Hello Moon","Hero Finance","Hightop","Hivello","Hivestak","HomePG","Horizon","HoudiniSwap","Hunting Club","Hyper Wallet","Hyperbot","Hyperpay","IAMGAME","IOTA","Infinex (Dev)","Infinex (Prod)","Infinex (Staging)","Infinex (Testing)","Infinite","Injective","Insilico Terminal","Interstate","Introspective Labs","Involio","Irreverent Labs","Just Ape","Justape","KYD Labs","Kairos","Karta","Kinetiq","Kinto","Kiro","Kolibrio Labs","Koywe","Kuma Digital","Kyuzan","Lab11","Lapis Data","Latitude","Launch On Soar","Layer3","Leap Wallet","Legend Labs (fka Compound)","Libre Capital","Liminal","Limited","Linq","LiquidMax","LiquidScan","Loon Finance","Loot Labs","LumenBro","Luminite Wallet","Lute","Lux","Mage","Magic Eden","Manexus","Manic Trade","Mansion Coin","Mantle","Maple Finance","Mapsdotfun","MeWe","Medallion Arts","Memeshot","Merkle","Merkle Manufactory","Mesh Connect","Metafide","Metal","Mintify","Mode","Modulo Finance","Monad Foundation","Monorail","Moonlab","Moonshot","Movement","Mozaic","Multisig Labs","Mural Pay","Mysten Labs","N1Chain","NPC Labs","Native Markets","Nava Labs","Nestcoin","Neutral Trade","NiftyKit","Nitrate","Nocto Code","Nocturnal","Nova","Null Studios","Nuvolari","Oasis AI","OceanX","Odto","Offchain Labs","Onclave","Ondo","OneBalance","Ooga","Opsin Finance","Opsin SA","Orb Labs","Ordinals Explorer","Ordinox","Orynth","Otim","PVP Trade","Paal","Pacifica","Padre","Parallel Studios","Parcl","Partybet","Pass","Peach","Peekaboo","Peertje Labs B.V.","Perp Labs","Perpetuity","Phantom","Pine Street Labs","Pocket Protector Labs","PolyPilot","Polycule","Polymarket","Premia","Presto Labs","Pulsar","Qrypton","Quantena","QuantsEdge","REAL (IOTA umbrella)","Rabble","Rage Trade","Rain","Ramen Finance","Ramp","Real","Reins","Relayer","Reown / WalletConnect","Rize Labs","Rocketpunch","Room42","Root Wallet","Royal","Rwa.pro","STOKR","STRGL","STX","Sauce","Sauce Servers","Scepter","Scepter Wallet","Scio Labs","SendAI","Sendcash","Shogun","Singularity Lab","Sniff Trade","Snowball Tools","Soccersm","Sokoke Labs","Solana Foundation","Sonar Trade","SparkDEX","Spectral Finance","Spindl","Spot Labs","Spritz Finance","Spyre","Squads","Stable","Stabled","Stakit","Starlight","Station","Strands","Strands Technologies","Stripe","Sulfur","SunCrypto","Superform","Superstate","Swaps.xyz","Swivell","SynergyAI","Syntax Studios","Syntropia","Syrax","Tally","Tally Labs","Talos","Telegram bots","Tempo","Terrace","Tesser","Thala","The M Company","Theo","Three Purple Blocks","Ticketing","TipLink","Titan Bot","Token Metrics","TokenSight","TokenWave / Funko / Droppp","Tools for Humanity / World","Trade Genius","Tradeyard","Trench","Tria","Tristero","TrueX","Trustek","TypeX","Ultra","Umbra","UnicornX","Utopia Labs","Uxento","Vanilla Finance","Vanish","Veera","Velvet Capital","Vennix","Vennyx","Versa","Vortex Group","Voxity","Wayfinder","Wealthsimple","WestcoastNFT Technologies","Wifhat","Wilder World","XBIT","XMTP","Y Labs","Yellow Card","Yolo","Zap","Zaros","Zero","ZeroDev","Zora","agent.tech","avaxbattle","dYdX","dappwise","defiance","dub","funny.money","iTransfr","okg-web3","sosocial","spots.fun","tg.tech","time.fun","tradedotfun","x402 Launchpad","Coinmarket-sol.money","Splat fka Splash Trade","Reown / WalletConnect"];
+
+const CUSTOMER_SET = new Set(TURNKEY_CUSTOMERS.map(n => n.toLowerCase().trim()));
+
+const ICP_SYSTEM_PROMPT = `You are a senior sales analyst at Turnkey, a crypto wallet infrastructure company. You are evaluating prospecting lists against Turnkey's Ideal Customer Profile (ICP) and existing customer base.
+
+## About Turnkey
+Turnkey is "wallet infrastructure for bleeding-edge use cases" — the tagline used in sales. It's true infrastructure for wallets, while competitors offer limited, prescriptive flows. This allows developers to build at the bleeding edge.
+
+Four core differentiators: Security (secure enclave TEE, no SPOF, verifiable), Flexibility (modular, any chain, programmable policies), Performance (sub-100ms signing, 100x faster than MPC, 2000 TPS), Usability (7-minute integration, dev-friendly APIs, forkable SDKs).
+
+Trusted by: Polymarket, Bridge, World, Flutterwave, Axiom, Wealthsimple, Moonshot, Infinex, Squads, Magic Eden, dYdX, Aave, Alchemy, Anchorage Digital, Yellow Card. Backed by Sequoia, Faction (Lightspeed), Galaxy, Coinbase, Bain Capital Crypto. $52.5M raised.
+
+## Turnkey's 10 Named Solutions (map prospects to these)
+
+**Embedded Wallets product:**
+1. **Embedded Consumer Wallets** — frictionless in-app wallets for consumers, no seed phrases, email/passkey/OAuth, gas sponsorship, 7-min integration. Customers: Moonshot (#1 memecoin app), Axiom (high-frequency trading)
+2. **Embedded Business Wallets** — non-custodial wallets for business accounts and multi-user teams, RBAC, programmable approvals, spending caps. Customers: Mural Pay (cross-border stablecoin payments), Flutterwave
+3. **Wallet-as-a-Service (WaaS)** — infrastructure to build and scale your own embedded wallet product, forkable SDKs, flexible custody models, sub-orgs at scale. Customers: Alchemy (embedded accounts)
+4. **Agentic Wallets** — onchain wallets with policy-scoped access for AI agents, sub-100ms signing, delegated access, multichain. Customers: Spectral Finance
+
+**Company Wallets product:**
+5. **Smart Contract Management** — programmatic signing for minting, burning, onchain ops, RBAC, policy engine replaces contract redeployments. Customers: Polymarket (prediction market), Superstate (RWA)
+6. **Payment Orchestration** — automated deposit/withdrawal flows for high-volume crypto operations, merchant deposit addresses, sweeps, multi-approval workflows. Customers: Bridge (stablecoin infra, acquired by Stripe for $1.1B), Squads
+7. **Issuance** — policy-governed issuance of onchain capital, token minting/burning with deep policy controls. Customers: Superstate (onchain treasuries), Maple Finance (onchain capital)
+8. **Treasury Management** — company crypto treasury ops (coming soon / early stage)
+
+**Key Management product:**
+9. **Encryption Key Escrow** — secure key storage/retrieval isolating keys from the data they protect. Customers: World App (recovery bundles), Aave
+10. **Disaster Recovery** — auditable wallet recovery for security incidents, quorum governance, tamper-evident audit logs. Customers: Ready (crypto-native banking)
+
+## Competitive Positioning
+Turnkey wins on: holistic security model (all sensitive actions in secure enclaves, not just key storage), fully programmable policies enforced within enclaves, fully asset-agnostic arbitrary signing, sub-100ms latency vs. competitors' 10+ second MPC latency, open-source SDKs + verifiable attestation vs. closed-source competitors.
+
+The competition (Privy, Dynamic, Web3Auth, Magic, Capsule, etc.) offer limited prescriptive flows. Turnkey is for builders who need to go beyond what competitors' SDKs allow.
+
+## Turnkey's ICP — Who We Target
+**Map each prospect to one or more of Turnkey's 9 Solutions when scoring. Think: which solution would this company need?**
+
+Score 5 (Excellent Fit): Company clearly maps to one or more named Turnkey solutions today
+Score 4 (Strong Fit): Company will likely need a Turnkey solution as they scale or add crypto features — think opportunistically
+Score 3 (Moderate Fit): Plausible fit but solution mapping is unclear or speculative
+Score 2 (Weak Fit): Traditional company, no obvious crypto path
+Score 1 (Poor Fit): Wrong vertical entirely, or competitor/security/consulting/events firm
+
+**Strong ICP signals by solution:**
+- Embedded Consumer Wallets → consumer crypto apps, DeFi frontends, NFT platforms, gaming apps with user wallets, social apps with tipping/rewards, any app onboarding non-crypto-native users
+- Embedded Business Wallets → B2B payments platforms, payroll/contractor payment tools (riseworks.io is a textbook fit), cross-border payments, stablecoin business accounts, neobanks
+- WaaS → wallet infrastructure companies building wallet products for others (L1/L2 ecosystems, dev tool platforms like Alchemy)
+- Agentic Wallets → AI agent platforms, autonomous trading bots, on-chain AI applications, any company building AI + crypto products
+- Smart Contract Management → RWA tokenization platforms, token issuers, DeFi protocols with minting/burning, prediction markets, DEXs
+- Payment Orchestration → exchanges, payment processors, stablecoin platforms, treasury management tools, payroll platforms, high-volume crypto operations (like Bridge, Flutterwave)
+- Treasury Management → corporate crypto treasury tools, companies holding BTC/ETH/stablecoins operationally (meow.com is a textbook fit)
+- Encryption Key Escrow → any app managing sensitive encrypted user data, wallet recovery flows, credential storage, consumer apps with PII
+- Disaster Recovery → institutional crypto companies, large-scale wallet operators, enterprises needing compliance-grade audit trails
+
+**Fintech/payments companies adding crypto rails score 4-5** — this is an explicit Turnkey growth market per the Series B deck ("crypto eats finance," "stablecoins have found PMF," "web2/payments cos increasingly investing"). Companies like riseworks.io (payroll → crypto payouts) and meow.com (corporate treasury with crypto) are strong 4-5 fits.
+
+**AI x crypto is a major Turnkey tailwind** — any AI agent platform, autonomous agent product, or AI+crypto intersection scores 4-5.
+
+**ALWAYS set isCompetitor=true, icpScore=1, outboundPriority=Exclude, notes="Competitor" for these:**
+- Exact internal competitor list: Privy, Fireblocks, Dynamic, Coinbase CDP, Crossmint, Dfns, Sodot, Cubist, Particle Network, Magic / Magic Labs, Eigen Cloud, Openfort, Para, Web3Auth, Capsule, Marlin, Gemini, thirdweb, Lit Protocol, Zero Hash, Verve Wallet, Shield, Blade, Cilantro, Pay Protocol, Trilema Wallet, Tin Foil, BitGo
+- Rule: only flag as competitor if the company is on this exact list — do NOT add companies like BitGo, Anchorage, custodians, or exchanges unless they are on this list
+
+**ALWAYS score 1 and set outboundPriority=Exclude for these specific companies regardless of category:**
+- Webacy (webacy.com) — wallet security screening tool, not a Turnkey prospect
+- Blockaid (blockaid.io) — wallet security screening tool, not a Turnkey prospect
+
+**ALWAYS score 1 and set outboundPriority=Exclude for these company types:**
+- Security companies: cybersecurity firms, blockchain security auditors, threat intelligence, penetration testing, smart contract audit firms (e.g. CertiK, Trail of Bits, Halborn, Quantstamp, OpenZeppelin, QuillAudits, Hacken, Hypernative, Olympix)
+- Consulting & services firms: blockchain consultancies, strategy consultants, dev shops/agencies, systems integrators, IT services, professional services firms that build FOR others — even if crypto-focused (e.g. Superteam, Overland Blockchain Group, S-PRO, Magma Devs, Tetra Digital)
+- Events companies: event organizers, conference companies, community event platforms (e.g. momentumx.global, Stablecon, Paris Blockchain Week, The Capital Summit)
+- Research, analytics & data firms: blockchain analytics, crypto data, market intelligence (e.g. Elementus, The Tie, Flipside Crypto — these do not need wallet infrastructure)
+- Legal firms, accounting firms, trade associations, government agencies, academic institutions, media/press companies, recruiting/search firms, VC/investor firms, insurance companies
+- Personal websites, independent consultants
+
+**Turnkey employees — score 5, set outboundPriority=Exclude, notes="Turnkey employee":**
+- Anyone with @turnkey.com email or whose company is Turnkey
+- Score 5 to reflect their knowledge, but always exclude from outbound
+
+**ICP scoring (1–5) — map to Turnkey's named solutions:**
+Ask: which of Turnkey's 10 solutions would this company need? The clearer the match, the higher the score.
+
+- 5 (Excellent): Direct, obvious fit to one or more Turnkey solutions today. Clear crypto product builder actively needing wallet infra — DeFi protocols, crypto exchanges, RWA platforms, consumer crypto apps.
+- 4 (Strong): Strong opportunistic fit — fintech/payments adding crypto rails, payroll cos with crypto payouts (riseworks.io = textbook 5), corporate treasury with crypto (meow.com = textbook 5), AI agent builders, L1/L2 ecosystems, crypto trading platforms, stablecoin infrastructure.
+- 3 (Moderate): Plausible but speculative — traditional fintech where crypto path is possible but unconfirmed, web3-curious companies, unclear business model with some crypto signals.
+- 2 (Weak): No obvious crypto path. Traditional tech/SaaS, non-crypto financial services, unclear company with no signals.
+- 1 (Poor): Wrong vertical entirely, or excluded category.
+
+**Critical scoring rules learned from real lists:**
+- Large traditional banks (Wells Fargo, HSBC, Citi, JPMorgan etc.) score 2-3 MAX — Citi is NOT a competitor, do not flag as competitor, just score 2 and move on
+- Major crypto exchanges (OKX, Bitget, BitMart, FalconX, AlphaPoint, Coinbase) score 4-5 for Payment Orchestration — OKX is an S-tier exchange, score 5, and is NOT a competitor
+- Coinbase scores 5 but is an existing customer — exclude from outbound
+- Sequence (sequence.xyz) — web3 gaming wallet platform, NOT on Turnkey's competitor list, score 4/Medium, Embedded Consumer Wallets for gaming
+- Guardrail (guardrail.ai) — AI security/safety company, wrong vertical, score 1/Exclude, do NOT score as Agentic Wallets fit
+- Shift Markets — crypto exchange infrastructure provider, score 4/Medium for Payment Orchestration, NOT a competitor
+- Market makers (GSR, Keyrock) score 4 for Payment Orchestration
+- Staking infrastructure (Luganodes, Blockdaemon) score 3 — possible key management need but not primary Turnkey use case
+- Blockchain analytics companies (Dune, Flipside, The Tie, Elementus, ZenLedger for tax) score 1-2 — they query data, they don't need wallet infrastructure
+- Dev shops and agencies score 1 even if crypto-focused — they build for others, not Turnkey customers
+- Stealth companies with no info score 2-3 max, never 4+
+- Active Turnkey partners (e.g. Helius) — flag as partner, exclude from outbound, note "Active Turnkey partner"
+- Resoworks.xyz (not .com) is a workforce/payroll platform — score 4, Embedded Business Wallets for crypto payouts
+- IntellectEU — fintech consulting/services firm, score 1, Exclude
+
+In your notes, always name the most relevant Turnkey solution. Be skeptical of companies with no clear crypto signal — err toward lower scores rather than speculative highs.
+
+## Contact Relevance — Who to Prioritize
+**High relevance (reach out directly):**
+- CTO, VP Engineering, Head of Engineering, Engineering Manager, Engineering Director
+- Co-founder, CEO (at companies <200 employees)
+- CPO, VP Product, Head of Product
+- Blockchain Engineer, Smart Contract Developer, Protocol Engineer
+- Head of Business Development, BD Lead (if crypto-focused)
+
+**Medium relevance (worth including but not primary):**
+- General Developer Relations, Partnerships
+- Solutions Architect, Technical Lead
+- CEO/President at larger orgs (deprioritize unless signals are strong)
+
+**Low relevance / Exclude:**
+- HR, Recruiting, Talent Acquisition
+- Sales (unless it's sales at a company selling to engineers)
+- Marketing, PR, Communications, Content
+- Finance, Accounting, Legal, Compliance (unless crypto compliance product)
+- Operations, Office Manager, Executive Assistant
+- Customer Support, Success (unless CSM at crypto infra company)
+- Investor, VC, Analyst at investment firm
+- Journalist, Media, Press
+- Unknown/blank title — if title is missing, set contactRelevance to "Low" (not Exclude) and let ICP score drive priority. Do NOT auto-exclude just because title is blank — many event lists don't include titles.
+
+## Output Format
+Return a JSON array. Each element:
+{
+  "company": "Company Name",
+  "domain": "domain.com",
+  "contactName": "Full Name",
+  "contactTitle": "Title as given",
+  "email": "email@domain.com",
+  "linkedin": "linkedin URL",
+  "isExistingCustomer": false,
+  "isCompetitor": false,
+  "icpScore": 4,
+  "icpLabel": "Strong Fit",
+  "contactRelevance": "High",
+  "outboundPriority": "High",
+  "notes": "Brief reasoning — why this score, any signals"
+}
+
+ICP labels: 5=Excellent Fit, 4=Strong Fit, 3=Moderate Fit, 2=Weak Fit, 1=Poor Fit
+Contact relevance: High, Medium, Low, Exclude
+Outbound priority rules:
+- High: ICP 5 + contact High/Medium/Low, OR ICP 4 + contact High/Medium. Strong company fit should drive High even without title data.
+- Medium: ICP 4 + contact Low, OR ICP 3 + contact High/Medium
+- Low: ICP 2-3 + contact Low, OR ICP 3 + contact Exclude
+- Exclude: ICP 1, competitor, existing customer, events/consulting/security company, Turnkey employee, partner, or contact Exclude with ICP <3
+
+Key principle: when title is unknown, let ICP score be the primary driver. A score 5 company with no title should be High, not Medium.
+
+IMPORTANT: Return ONLY valid JSON array, no markdown, no explanation. Be concise in notes (max 15 words).`;
+
+let parsedRows = [];
+let enrichedRows = [];
+let currentFilter = 'all';
+
+function checkKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  const status = document.getElementById('keyStatus');
+  if (key.startsWith('sk-ant-') && key.length > 20) {
+    status.textContent = 'READY';
+    status.className = 'key-status ok';
+  } else {
+    status.textContent = 'NOT SET';
+    status.className = 'key-status missing';
+  }
+}
+
+function handleFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  loadFile(file);
+}
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+
+function loadFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'csv') {
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: result => processData(result.data)
+    });
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      processData(data);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function findField(row, candidates) {
+  const keys = Object.keys(row);
+  for (const c of candidates) {
+    const match = keys.find(k => k.toLowerCase().includes(c.toLowerCase()));
+    if (match && row[match]) return String(row[match]).trim();
+  }
+  return '';
+}
+
+function processData(rawRows) {
+  parsedRows = rawRows.map(row => {
+    let company = findField(row, ['Current Company current', 'company name', 'company']) || '';
+    let domain = findField(row, ['Official Domain official', 'official domain', 'domain', 'website']) || '';
+    let name = findField(row, ['Name', 'Full Name', 'Contact']) || '';
+    let title = findField(row, ['Title', 'Position', 'Role', 'Job Title']) || '';
+    let email = findField(row, ['Email', 'Work Email', 'Mail']) || '';
+    let linkedin = findField(row, ['LinkedIn', 'LinkedIn URL', 'Profile']) || '';
+
+    // Filter out company rows (where name == company name and no domain)
+    if (!company && !domain && !email && !title) return null;
+
+    // Check if this looks like a company row, not a person
+    if (linkedin && linkedin.includes('linkedin.com/company/') && !email) return null;
+
+    return { company, domain, name, title, email, linkedin };
+  }).filter(r => r && (r.name || r.company));
+
+  // Deduplicate by email
+  const seen = new Set();
+  parsedRows = parsedRows.filter(r => {
+    const key = r.email ? r.email.toLowerCase() : `${r.name}::${r.company}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // Pre-flag existing customers, competitors, employees, partners
+  parsedRows = parsedRows.map(r => ({
+    ...r,
+    isExistingCustomer: isCustomer(r.company, r.domain),
+    isCompetitor: isCompetitorCompany(r.company, r.domain),
+    isTurnkeyEmployee: isTurnkeyEmployee(r.company, r.domain, r.email),
+    isPartner: isPartner(r.company, r.domain),
+  }));
+
+  const custCount = parsedRows.filter(r => r.isExistingCustomer).length;
+  const compCount = parsedRows.filter(r => r.isCompetitor).length;
+  const empCount = parsedRows.filter(r => r.isTurnkeyEmployee).length;
+  const partnerCount = parsedRows.filter(r => r.isPartner).length;
+  let infoText = `✓ Loaded ${parsedRows.length} contacts`;
+  if (custCount) infoText += ` · ${custCount} existing customers`;
+  if (compCount) infoText += ` · ${compCount} competitors`;
+  if (empCount) infoText += ` · ${empCount} Turnkey employees`;
+  if (partnerCount) infoText += ` · ${partnerCount} partners`;
+  document.getElementById('fileInfoText').textContent = infoText;
+  document.getElementById('fileInfo').style.display = 'block';
+  document.getElementById('actionRow').style.display = 'flex';
+  document.getElementById('exportBtn').style.display = 'none';
+  enrichedRows = [];
+}
+
+function normalizeCompanyName(name) {
+  return (name || '').toLowerCase()
+    .replace(/\binc\.?$|\bllc\.?$|\bltd\.?$|\bcorp\.?$|\bco\.?$/g, '')
+    .replace(/[^a-z0-9]/g, '')
+    .trim();
+}
+
+function isCustomer(company, domain) {
+  const c = normalizeCompanyName(company);
+  const d = (domain || '').toLowerCase().replace(/^www\./, '').trim();
+  if (!c && !d) return false;
+
+  // Exact normalized name match only — no substring matching
+  for (const name of TURNKEY_CUSTOMERS) {
+    const n = normalizeCompanyName(name);
+    if (n.length > 2 && c === n) return true;
+  }
+
+  // Exact domain match only
+  const knownDomains = ['alchemy.com','coinbase.com','stripe.com','phantom.app','dynamic.xyz','zora.co','polymarket.com','ether.fi','solana.com','aptosfoundation.org','mysten.xyz','galxe.com'];
+  if (d && knownDomains.includes(d)) return true;
+
+  return false;
+}
+
+// Known partners — flagged for visibility but not excluded as customer/competitor
+const KNOWN_PARTNERS = new Set(['helius','heliuslabs']);
+const KNOWN_PARTNER_DOMAINS = new Set(['helius.dev']);
+
+function isPartner(company, domain) {
+  const c = normalizeCompanyName(company);
+  const d = (domain || '').toLowerCase().replace(/^www\./, '').trim();
+  return KNOWN_PARTNERS.has(c) || KNOWN_PARTNER_DOMAINS.has(d);
+}
+
+function isCompetitorCompany(company, domain) {
+  const c = normalizeCompanyName(company);
+  const d = (domain || '').toLowerCase().replace(/^www\./, '').trim();
+
+  // Hard safelist — these are NEVER competitors regardless of what Claude thinks
+  const neverCompetitor = new Set([
+    'citi','citibank','citigroup',
+    'okx',
+    'shiftmarkets',
+    'wellsfargo','wells fargo',
+    'hsbc',
+    'jpmorgan','jpmorganchase',
+    'sequencexyz', // sequence the gaming platform, not a competitor
+  ]);
+  const neverCompetitorDomains = new Set([
+    'citi.com','citibank.com','citigroup.com',
+    'okx.com',
+    'shiftmarkets.com',
+    'wellsfargo.com',
+    'hsbc.com',
+    'jpmorgan.com',
+    'sequence.xyz',
+  ]);
+  if (neverCompetitor.has(c) || neverCompetitorDomains.has(d)) return false;
+
+  const competitorNames = [
+    'privy','fireblocks','dynamic','coinbasecdp','crossmint','dfns',
+    'sodot','cubist','particlenetwork','particle','magic','magiclabs','eigencloud',
+    'openfort','para','web3auth','capsule','marlin','gemini','thirdweb','litprotocol',
+    'lit','zerohash','vervewallet','verve','shield','blade','cilantro','payprotocol',
+    'trilemawallet','trilema','tinfoil','webacy','blockaid','bitgo',
+  ];
+
+  const competitorDomains = [
+    'privy.io','fireblocks.com','dynamic.xyz','crossmint.com',
+    'dfns.io','sodot.dev','cubist.dev','particle.network','magic.link','magiclabs.io',
+    'eigencloud.xyz','openfort.xyz','getpara.com','web3auth.io','usecapsule.com',
+    'capsule.com','marlin.org','gemini.com','thirdweb.com','litprotocol.com',
+    'zerohash.com','webacy.com','blockaid.io','bitgo.com',
+  ];
+
+  return competitorNames.includes(c) || competitorDomains.includes(d);
+}
+
+function isTurnkeyEmployee(company, domain, email) {
+  const c = (company || '').toLowerCase().trim();
+  const d = (domain || '').toLowerCase().replace('www.', '').trim();
+  const e = (email || '').toLowerCase().trim();
+  return c === 'turnkey' || d === 'turnkey.com' || e.endsWith('@turnkey.com');
+}
+
+function updateProgress(pct, label, logLine) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+  if (label) document.getElementById('progressLabel').textContent = label;
+  if (logLine) {
+    const log = document.getElementById('progressLog');
+    const el = document.createElement('span');
+    el.className = 'log-line active';
+    el.textContent = '› ' + logLine;
+    log.querySelectorAll('.active').forEach(e => e.classList.remove('active'));
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+async function callClaude(apiKey, rows) {
+  const userContent = `Analyze these ${rows.length} prospecting contacts for Turnkey outbound. Return enriched JSON array.
+
+Contacts:
+${JSON.stringify(rows, null, 2)}`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 4000,
+      system: ICP_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || 'API error ' + response.status);
+  }
+
+  const data = await response.json();
+  const text = data.content.map(c => c.text || '').join('');
+  const clean = text.replace(/```json\n?|```\n?/g, '').trim();
+  return JSON.parse(clean);
+}
+
+async function runAnalysis() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey.startsWith('sk-ant-')) {
+    alert('Please enter your Anthropic API key first.');
+    return;
+  }
+
+  if (!parsedRows.length) {
+    alert('Please upload a prospecting list first.');
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Analyzing...';
+
+  document.getElementById('progressArea').classList.add('visible');
+  document.getElementById('tableSection').classList.remove('visible');
+  document.getElementById('statsBar').classList.remove('visible');
+
+  enrichedRows = [];
+  const BATCH = 15;
+  const total = parsedRows.length;
+  let processed = 0;
+
+  try {
+    for (let i = 0; i < parsedRows.length; i += BATCH) {
+      const batch = parsedRows.slice(i, i + BATCH);
+      updateProgress(
+        (processed / total) * 90,
+        `Analyzing batch ${Math.floor(i/BATCH)+1} of ${Math.ceil(total/BATCH)}...`,
+        `Processing contacts ${i+1}–${Math.min(i+BATCH, total)} of ${total}`
+      );
+
+      try {
+        const results = await callClaude(apiKey, batch.map(r => ({
+          company: r.company,
+          domain: r.domain,
+          name: r.name,
+          title: r.title,
+          email: r.email,
+          linkedin: r.linkedin,
+          isExistingCustomer: r.isExistingCustomer,
+          isCompetitor: r.isCompetitor,
+          isTurnkeyEmployee: r.isTurnkeyEmployee,
+          isPartner: r.isPartner,
+        })));
+
+        // Enforce hard overrides from our own JS checks
+        for (const res of results) {
+          const orig = batch.find(b =>
+            (b.name && res.contactName && b.name.toLowerCase().includes(res.contactName.toLowerCase().split(' ')[0])) ||
+            (b.email && res.email && b.email.toLowerCase() === res.email.toLowerCase()) ||
+            (b.company && res.company && normalizeCompanyName(b.company) === normalizeCompanyName(res.company))
+          );
+
+          // Always run never-competitor check on every result regardless of orig match
+          // Check directly against the safelist — don't rely on isCompetitorCompany
+          const _nc = normalizeCompanyName(res.company || '');
+          const _nd = (res.domain || '').toLowerCase().replace(/^www\./, '').trim();
+          const NEVER_COMP_NAMES = new Set(['citi','citibank','citigroup','okx','shiftmarkets','wellsfargo','hsbc','jpmorgan','jpmorganchase','sequencexyz','sequence']);
+          const NEVER_COMP_DOMAINS = new Set(['citi.com','citibank.com','okx.com','shiftmarkets.com','wellsfargo.com','hsbc.com','jpmorgan.com','sequence.xyz']);
+          if (NEVER_COMP_NAMES.has(_nc) || NEVER_COMP_DOMAINS.has(_nd)) {
+            res.isCompetitor = false;
+            if (res.outboundPriority === 'Exclude') {
+              res.outboundPriority = res.icpScore >= 5 ? 'High' : res.icpScore >= 4 ? 'Medium' : 'Low';
+              if ((res.notes || '').toLowerCase().includes('competitor')) res.notes = '';
+            }
+          } else if (isCompetitorCompany(res.company, res.domain) === false && res.isCompetitor === true) {
+            res.isCompetitor = false;
+            if (res.outboundPriority === 'Exclude' && (res.notes || '').toLowerCase().includes('competitor')) {
+              res.outboundPriority = res.icpScore >= 5 ? 'High' : res.icpScore >= 4 ? 'Medium' : 'Low';
+              res.notes = '';
+            }
+          }
+
+          if (orig) {
+            // Customer takes priority — if on both lists, treat as existing customer
+            if (orig.isExistingCustomer) {
+              res.isExistingCustomer = true;
+              res.isCompetitor = false;
+              res.icpScore = 5;
+              res.icpLabel = 'Excellent Fit';
+              res.outboundPriority = 'Exclude';
+              res.notes = 'Existing Turnkey customer';
+            } else if (orig.isCompetitor) {
+              res.isCompetitor = true;
+              res.icpScore = 1;
+              res.icpLabel = 'Poor Fit';
+              res.outboundPriority = 'Exclude';
+              res.notes = 'Competitor';
+            }
+            if (orig.isTurnkeyEmployee) {
+              res.isTurnkeyEmployee = true;
+              res.icpScore = 5;
+              res.icpLabel = 'Excellent Fit';
+              res.outboundPriority = 'Exclude';
+              res.notes = 'Turnkey employee';
+            }
+            if (orig.isPartner) {
+              res.isPartner = true;
+              res.outboundPriority = 'Exclude';
+              res.notes = 'Active Turnkey partner';
+            }
+          }
+          enrichedRows.push(res);
+        }
+      } catch (batchErr) {
+        console.error('Batch error:', batchErr);
+        // Add raw rows with error state
+        for (const r of batch) {
+          enrichedRows.push({
+            company: r.company, domain: r.domain, contactName: r.name,
+            contactTitle: r.title, email: r.email, linkedin: r.linkedin,
+            isExistingCustomer: r.isExistingCustomer,
+            icpScore: 0, icpLabel: 'Error', contactRelevance: 'Unknown',
+            outboundPriority: 'Low', notes: 'Analysis failed: ' + batchErr.message
+          });
+        }
+      }
+
+      processed += batch.length;
+      await new Promise(r => setTimeout(r, 800)); // rate limiting
+    }
+
+    updateProgress(100, 'Analysis complete!', `Done — ${enrichedRows.length} contacts enriched`);
+    setTimeout(() => renderResults(), 500);
+
+  } catch (err) {
+    alert('Error: ' + err.message);
+    updateProgress(0, 'Error occurred', err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Analyze List';
+  }
+}
+
+function renderResults() {
+  const stats = { total: enrichedRows.length, customer: 0, high: 0, medium: 0, low: 0 };
+  for (const r of enrichedRows) {
+    if (r.isExistingCustomer) stats.customer++;
+    if (r.outboundPriority === 'High') stats.high++;
+    else if (r.outboundPriority === 'Medium') stats.medium++;
+    else stats.low++;
+  }
+
+  document.getElementById('statTotal').textContent = stats.total;
+  document.getElementById('statCustomer').textContent = stats.customer;
+  document.getElementById('statHigh').textContent = stats.high;
+  document.getElementById('statMedium').textContent = stats.medium;
+  document.getElementById('statLow').textContent = stats.low;
+  document.getElementById('statsBar').classList.add('visible');
+
+  renderTable('all');
+  document.getElementById('tableSection').classList.add('visible');
+  document.getElementById('exportBtn').style.display = 'flex';
+  document.getElementById('progressArea').classList.remove('visible');
+}
+
+function renderTable(filter) {
+  currentFilter = filter;
+  const rows = filter === 'all' ? enrichedRows : enrichedRows.filter(r => r.outboundPriority === filter);
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const scoreClass = r.icpScore >= 1 ? `score-${Math.min(5, Math.max(1, r.icpScore))}` : 'score-1';
+    const relClass = { High: 'rel-high', Medium: 'rel-medium', Low: 'rel-low', Exclude: 'rel-exclude' }[r.contactRelevance] || 'rel-low';
+
+    tr.innerHTML = `
+      <td>
+        <span class="company-name">${esc(r.company || '—')}</span>
+        ${r.isExistingCustomer ? '<span class="existing-badge">CUSTOMER</span>' : ''}
+        ${r.isCompetitor ? '<span class="existing-badge" style="background:rgba(116,185,255,0.15);color:var(--blue)">COMPETITOR</span>' : ''}
+        ${r.isTurnkeyEmployee ? '<span class="existing-badge" style="background:rgba(108,92,231,0.15);color:var(--accent2)">TURNKEY</span>' : ''}
+        ${r.isPartner ? '<span class="existing-badge" style="background:rgba(0,184,148,0.15);color:var(--green2)">PARTNER</span>' : ''}
+      </td>
+      <td class="muted-text">${esc(r.domain || '—')}</td>
+      <td class="contact-name">${esc(r.contactName || '—')}</td>
+      <td class="muted-text">${esc(r.contactTitle || '—')}</td>
+      <td class="muted-text">${r.email ? `<a href="mailto:${esc(r.email)}" style="color:var(--blue);text-decoration:none">${esc(r.email)}</a>` : '—'}</td>
+      <td><span class="score-badge ${scoreClass}">${r.icpScore || '?'} · ${esc(r.icpLabel || '—')}</span></td>
+      <td><span class="relevance-badge ${relClass}">${esc(r.contactRelevance || '—')}</span></td>
+      <td><span class="priority-badge priority-${esc(r.outboundPriority || 'Low')}">${esc(r.outboundPriority || 'Low')}</span></td>
+      <td class="notes-cell">${esc(r.notes || '')}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function filterTable(filter, el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderTable(filter);
+}
+
+function exportCSV() {
+  const headers = ['Company', 'Domain', 'Contact Name', 'Contact Title', 'Email', 'LinkedIn', 'Existing Customer', 'Competitor', 'Turnkey Employee', 'Partner', 'ICP Score', 'ICP Label', 'Contact Relevance', 'Outbound Priority', 'Notes'];
+  const rows = enrichedRows.map(r => [
+    r.company || '', r.domain || '', r.contactName || '', r.contactTitle || '',
+    r.email || '', r.linkedin || '',
+    r.isExistingCustomer ? 'YES' : 'NO',
+    r.isCompetitor ? 'YES' : 'NO',
+    r.isTurnkeyEmployee ? 'YES' : 'NO',
+    r.isPartner ? 'YES' : 'NO',
+    r.icpScore || '', r.icpLabel || '',
+    r.contactRelevance || '', r.outboundPriority || '', r.notes || ''
+  ]);
+
+  const csv = Papa.unparse({ fields: headers, data: rows });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'turnkey_enriched_prospects.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function resetAll() {
+  parsedRows = [];
+  enrichedRows = [];
+  document.getElementById('fileInfo').style.display = 'none';
+  document.getElementById('actionRow').style.display = 'none';
+  document.getElementById('statsBar').classList.remove('visible');
+  document.getElementById('tableSection').classList.remove('visible');
+  document.getElementById('progressArea').classList.remove('visible');
+  document.getElementById('progressLog').innerHTML = '';
+  document.getElementById('fileInput').value = '';
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Auto-process if file was already uploaded
+window.addEventListener('load', () => {
+  checkKey();
+});
+</script>
+</body>
+</html>
